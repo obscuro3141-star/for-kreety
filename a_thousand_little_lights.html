@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Tumhare liye ek bouquet</title>
+<meta name="claude:search" content="Interactive digital flower bouquet drawn from glowing particles with a butterfly. A folded letter sits inside the bouquet: the viewer taps it, unfolds it from four sides to read a personal message, then the bouquet animation continues. Similar to a romantic gift or greeting card page.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap">
+<style>
+:root{--bg:#000;--ink:#fff;--glass:rgba(255,255,255,.12);--paper:#fbf3e4;--pen:#4a2a35;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--ink:#fff}}
+:root[data-theme="dark"]{--bg:#000;--ink:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;transition:opacity .8s}
+body.dim canvas{opacity:.18}
+#ins{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);padding:12px 14px;border-radius:14px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-align:center;font-size:15px;line-height:1.4;z-index:5;transition:opacity .6s}
+#ins.off{opacity:0;pointer-events:none}
+#cap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;font-size:13px;opacity:.75}
+#tab{position:fixed;width:74px;height:96px;margin:-48px 0 0 -37px;border:0;border-radius:12px;background:transparent;display:none;z-index:4;cursor:pointer}
+#tab.on{display:block}
+#tab::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #ffb3cf;animation:ring 1.4s infinite}
+@keyframes ring{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.35)}}
+#stage{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:3;flex-direction:column;gap:18px}
+#stage.on{display:flex}
+#letter{width:min(82vw,340px);aspect-ratio:1;position:relative;perspective:900px;animation:pop .9s cubic-bezier(.2,.8,.2,1) both}
+#stage.out #letter{animation:away .8s ease-in both}
+@keyframes pop{from{transform:translate(var(--fx),var(--fy)) scale(.15) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes away{to{transform:translateY(-30px) scale(.6);opacity:0}}
+.paper{position:absolute;inset:0;background:var(--paper);border-radius:6px;box-shadow:0 10px 40px rgba(255,120,170,.25);padding:18px 20px;overflow:auto;color:var(--pen);font-family:"Caveat","Segoe Script",cursive;font-size:23px;line-height:1.25}
+.paper p{margin:0 0 6px;opacity:0;transform:translateY(6px)}
+.paper.show p{animation:ln .7s forwards}
+@keyframes ln{to{opacity:1;transform:none}}
+.fl{position:absolute;inset:0;cursor:pointer;transition:transform 1s cubic-bezier(.2,.7,.2,1),opacity .6s 1.1s;animation:glow 1.3s ease-in-out infinite}
+.fl.open{animation:none;pointer-events:none;opacity:0}
+@keyframes glow{50%{filter:brightness(1.12) drop-shadow(0 0 8px #ff9fc4)}}
+.t{clip-path:polygon(0 0,100% 0,50% 50%);transform-origin:50% 0;background:linear-gradient(#f0ddc1,#e2c9a6)}
+.b{clip-path:polygon(0 100%,100% 100%,50% 50%);transform-origin:50% 100%;background:linear-gradient(#e2c9a6,#f0ddc1)}
+.l{clip-path:polygon(0 0,0 100%,50% 50%);transform-origin:0 50%;background:linear-gradient(90deg,#ead3b3,#e2c9a6)}
+.r{clip-path:polygon(100% 0,100% 100%,50% 50%);transform-origin:100% 50%;background:linear-gradient(270deg,#ead3b3,#e2c9a6)}
+.t.open{transform:rotateX(180deg)}.b.open{transform:rotateX(-180deg)}.l.open{transform:rotateY(-180deg)}.r.open{transform:rotateY(180deg)}
+.seal{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#d8456f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;pointer-events:none;transition:opacity .5s;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.seal.gone{opacity:0}
+#go{border:0;border-radius:24px;padding:12px 26px;font-size:16px;background:#ff7aa8;color:#fff;display:none;cursor:pointer}
+#go.on{display:block;animation:ln .6s both}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ins"></div>
+<button id="tab" aria-label="Letter"></button>
+<div id="stage">
+  <div id="letter">
+    <div class="paper" id="paper"></div>
+    <div class="fl t" data-k="t"></div><div class="fl r" data-k="r"></div><div class="fl b" data-k="b"></div><div class="fl l" data-k="l"></div>
+    <div class="seal" id="seal">♥</div>
+  </div>
+  <button id="go">Aage dekho 🌸</button>
+</div>
+<div id="cap">Kreety, ye phool kabhi murjhayenge nahi 🌸</div>
+<script>
+/* ====== APNA LETTER YAHAN LIKHO ====== */
+const LETTER = {
+  to: "Dear Kreety,",
+  body: "Meri Kreety, pata nahi shabdon mein kaise bataun ki tum mere liye kya ho, par itna zaroor jaanta hoon ki tumse milna meri zindagi ka sabse khoobsurat ittefaq tha. Tum meri aadat nahi, wo sukoon ho jiske bina din adhoora lagta hai; duniya ka shor jab bhi zyada hota hai, tumhari ek awaaz sab kuch shant kar deti hai. Tumhari ek muskaan meri saari thakaan chura leti hai, aur tumhara chhota sa gussa bhi itna pyara lagta hai ki bas manane ka bahana dhoondhne ka mann karta hai. Mere paas koi badi duniya nahi hai, bas tum ho aur mere liye wahi kaafi hai. Phool to waqt ke saath murjha jaate hain, par tumhare liye meri feelings har din aur gehri hoti jaati hain tum saath ho to har chhoti cheez, chahe wo lambi baatein hon ya khamoshi, sab khaas lagti hai. Bas itna yaad rakhna, main hamesha tumhare saath hoon.",
+  from: "Tumhara Rohan"
+};
+/* ===================================== */
+const $=id=>document.getElementById(id);
+const cv=$('c'),cx=cv.getContext('2d');
+const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t;
+function rnd(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rnd(11);
+let W,H,dpr,S,OX,OY,P=[],phase='assemble',clock=0,opened=0;
+const CYC=17;
+
+function leaf(g,x,y,a,len){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=R()>.5?'#1d5a3b':'#2c7a4c';g.beginPath();g.ellipse(len/2,0,len/2,11,0,0,7);g.fill();g.restore()}
+function lily(g,x,y,r,rot){
+  for(let k=0;k<6;k++){g.save();g.translate(x,y);g.rotate(rot+k*Math.PI/3);
+    const gr=g.createLinearGradient(0,0,r,0);gr.addColorStop(0,'#ffe3ec');gr.addColorStop(.5,'#ff8fbd');gr.addColorStop(1,'#d62a82');
+    g.fillStyle=gr;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(r*.5,-r*.5,r*1.05,-r*.22,r,0);g.bezierCurveTo(r*1.05,r*.22,r*.5,r*.5,0,0);g.fill();
+    g.strokeStyle='#b81c6a';g.lineWidth=1.2;g.beginPath();g.moveTo(r*.1,0);g.lineTo(r*.85,0);g.stroke();
+    g.fillStyle='#a3185c';for(let i=0;i<5;i++){g.beginPath();g.arc(r*(.2+i*.1),(R()-.5)*r*.25,1.3,0,7);g.fill()}
+    g.restore()}
+  g.fillStyle='#ffd34d';for(let i=0;i<5;i++){g.beginPath();g.arc(x+Math.cos(i*1.3)*r*.18,y+Math.sin(i*1.3)*r*.18,2.4,0,7);g.fill()}
+}
+function rose(g,x,y,r,col,dark){
+  g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  g.strokeStyle=dark;g.lineWidth=1.6;
+  for(let i=0;i<6;i++){g.beginPath();g.arc(x+Math.cos(i*2)*r*.08*i,y+Math.sin(i*2)*r*.08*i,r*(1-i*.15),i*1.1,i*1.1+4.2);g.stroke()}
+}
+function build(){
+  const o=document.createElement('canvas');o.width=600;o.height=800;const g=o.getContext('2d');g.scale(2,2);
+  for(let i=0;i<15;i++){const a=-Math.PI/2+(i/14-.5)*2.7;leaf(g,150,230,a,100+R()*25)}
+  const pts=[];
+  while(pts.length<20){const x=150+(R()-.5)*230,y=135+(R()-.5)*200;if(((x-150)/120)**2+((y-135)/105)**2<1)pts.push([x,y])}
+  pts.sort((a,b)=>a[1]-b[1]);
+  pts.forEach((p,i)=>{const r=30+R()*14;
+    if(i%3===0)rose(g,p[0],p[1],r*.8,R()>.5?'#e9bcb6':'#e6d3b8','#b07a78');else lily(g,p[0],p[1],r,R()*6)});
+  g.save();g.translate(196,78);g.rotate(.22);g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=6;
+  g.fillStyle='#fff3df';g.fillRect(-27,-44,54,88);g.shadowBlur=0;
+  g.strokeStyle='#e9a6bf';g.lineWidth=2.5;g.strokeRect(-23,-40,46,80);
+  g.fillStyle='#d8456f';g.beginPath();g.moveTo(0,-14);g.bezierCurveTo(-18,-30,-22,-6,0,10);g.bezierCurveTo(22,-6,18,-30,0,-14);g.fill();
+  g.restore();
+  lily(g,168,128,34,.4);rose(g,214,126,26,'#e9bcb6','#b07a78');lily(g,192,142,36,1.2);
+  const cone=g.createLinearGradient(30,200,270,380);cone.addColorStop(0,'#e58aae');cone.addColorStop(1,'#b24c7b');
+  g.fillStyle=cone;g.beginPath();g.moveTo(150,392);g.lineTo(32,196);g.quadraticCurveTo(150,232,268,196);g.closePath();g.fill();
+  g.strokeStyle='#f6c3d6';g.lineWidth=2;for(let i=0;i<5;i++){g.beginPath();g.moveTo(150,392);g.lineTo(60+i*45,212);g.stroke()}
+  g.fillStyle='#fff1e6';g.fillRect(118,300,64,10);
+  g.beginPath();g.ellipse(132,298,16,9,-.5,0,7);g.ellipse(168,298,16,9,.5,0,7);g.fill();
+  const d=g.getImageData(0,0,600,800).data;
+  for(let y=0;y<800;y+=5)for(let x=0;x<600;x+=5){const i=(y*600+x)*4;if(d[i+3]>140){
+    const tx=x/2,ty=y/2;
+    P.push({tx,ty,c:`rgb(${d[i]},${d[i+1]},${d[i+2]})`,d:R()*.9+(ty/400)*.1,sx:-120+R()*170,sy:230+R()*150,ex:tx+260+R()*200,ey:ty-120+R()*160})}}
+}
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  S=Math.min(W*.98/300,H*.64/400);OX=(W-300*S)/2;OY=H*.17;
+  const tab=$('tab');tab.style.left=(OX+196*S)+'px';tab.style.top=(OY+70*S)+'px';
+  const st=$('stage').style;st.setProperty('--fx',(OX+196*S-W/2)+'px');st.setProperty('--fy',(OY+70*S-H/2)+'px');
+}
+function butterfly(t){
+  const x=W*(.15+.7*(.5+.5*Math.sin(t*.45))),y=H*.12+H*.18*(.5+.5*Math.sin(t*.7))+Math.sin(t*3)*8,w=Math.abs(Math.sin(t*13))*.85+.15,s=Math.min(W,H)*.06;
+  cx.save();cx.translate(x,y);cx.rotate(Math.cos(t*.45)*.4);
+  for(const m of[-1,1]){cx.save();cx.scale(m*w,1);const g=cx.createLinearGradient(0,0,s,0);g.addColorStop(0,'#0a4fd6');g.addColorStop(1,'#59c8ff');cx.fillStyle=g;
+    cx.beginPath();cx.ellipse(s*.55,-s*.35,s*.6,s*.45,-.5,0,7);cx.ellipse(s*.4,s*.35,s*.42,s*.32,.5,0,7);cx.fill();cx.restore()}
+  cx.fillStyle='#111';cx.fillRect(-1.5,-s*.5,3,s);cx.restore();
+}
+const PT=Array.from({length:30},()=>({x:Math.random(),y:Math.random(),s:.6+Math.random()*.8,v:.04+Math.random()*.05,ph:Math.random()*6,h:Math.random()<.35}));
+function petals(dt){
+  for(const q of PT){
+    q.y+=(q.h?-q.v*.8:q.v)*dt;if(q.y>1.05)q.y=-.05;if(q.y<-.05)q.y=1.05;q.ph+=dt*1.5;
+    const x=q.x*W+Math.sin(q.ph)*14,y=q.y*H;
+    if(q.h){cx.font=(12*q.s+6)+'px sans-serif';cx.fillStyle='rgba(255,100,150,.65)';cx.fillText('♥',x,y)}
+    else{cx.save();cx.translate(x,y);cx.rotate(q.ph);cx.fillStyle='rgba(255,170,200,.75)';cx.beginPath();cx.ellipse(0,0,6*q.s,3*q.s,0,0,7);cx.fill();cx.restore()}
+  }
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;const rt=now/1000;
+  const hold=phase==='tap'||phase==='unfold'||phase==='read';
+  if(!hold){clock+=dt;if(phase==='assemble'&&clock>=3.1){phase='tap';ui()}if(clock>=CYC)clock=0}
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  let z=1;if(phase==='play')z=1+1.15*(ease(clamp((clock-5.5)/2))-ease(clamp((clock-9.5)/2)));
+  const fx=OX+150*S,fy=OY+130*S;
+  cx.save();cx.translate(fx,fy);cx.scale(z,z);cx.translate(-fx,-fy);
+  const yaw=.94+.06*Math.cos(rt*.8),ps=Math.max(1.6,2.7*S*.9);
+  for(const p of P){
+    const a=clock<3?ease(clamp((clock-p.d)/1.9)):1;
+    let x=lerp(p.sx,p.tx,a),y=lerp(p.sy,p.ty,a),sz=ps;
+    if(clock>CYC-3){const b=ease(clamp((clock-(CYC-3)-p.d*.8)/1.8));x=lerp(p.tx,p.ex,b);y=lerp(p.ty,p.ey,b);sz=ps*(1-b*.6)}
+    if(a>=1){x=150+(x-150)*yaw+Math.sin(rt*1.1+p.ty*.02)*2.5*(1-p.ty/400)}
+    cx.fillStyle=p.c;cx.fillRect(OX+x*S,OY+y*S,sz,sz);
+  }
+  cx.restore();butterfly(rt);petals(dt);requestAnimationFrame(frame);
+}
+function ui(){
+  const t={assemble:'Kreety, tumhare liye ek khaas bouquet ban raha hai… 🌸',
+    tap:'Bouquet me ek letter atka hua hai 💌 Us letter par tap karo',
+    unfold:'Letter bahar aa gaya! Ab uske top, right, bottom aur left ko ek ek karke touch karo — fold khulta jayega ('+opened+'/4)',
+    read:'Ye letter sirf tumhare liye hai, Kreety 💌',play:''}[phase];
+  const i=$('ins');i.textContent=t;i.classList.toggle('off',!t);
+  $('tab').classList.toggle('on',phase==='tap');
+}
+const paper=$('paper');
+[LETTER.to,...LETTER.body.split('\n'),LETTER.from].forEach((s,i)=>{const p=document.createElement('p');p.textContent=s;p.style.animationDelay=(i*.55)+'s';paper.appendChild(p)});
+$('tab').onclick=()=>{if(phase!=='tap')return;phase='unfold';document.body.classList.add('dim');$('stage').classList.add('on');ui()};
+document.querySelectorAll('.fl').forEach(f=>f.onclick=()=>{
+  if(f.classList.contains('open'))return;f.classList.add('open');opened++;$('seal').classList.add('gone');ui();
+  if(opened===4){phase='read';ui();setTimeout(()=>paper.classList.add('show'),700);
+    setTimeout(()=>$('go').classList.add('on'),700+(paper.children.length)*550+900)}
+});
+$('go').onclick=()=>{$('stage').classList.add('out');document.body.classList.remove('dim');
+  setTimeout(()=>{$('stage').classList.remove('on');phase='play';ui();setTimeout(()=>$('ins').classList.add('off'),0)},800)};
+addEventListener('resize',resize);resize();build();ui();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
